@@ -217,6 +217,84 @@ def test_github_copilot_mai_code_1_flash_pricing(model):
     assert completion_usd == pytest.approx(500 * 4.5e-06)
 
 
+@pytest.mark.parametrize(
+    "model,input_cost,cache_read_cost,output_cost",
+    [
+        ("moonshot/kimi-k2.7-code", 9.5e-07, 1.9e-07, 4e-06),
+        ("moonshot/kimi-k2.7-code-highspeed", 1.9e-06, 3.8e-07, 8e-06),
+    ],
+)
+def test_moonshot_kimi_k2_7_code_pricing(
+    model, input_cost, cache_read_cost, output_cost
+):
+    os.environ["LITELLM_LOCAL_MODEL_COST_MAP"] = "True"
+    litellm.model_cost = litellm.get_model_cost_map(url="")
+
+    model_info = litellm.model_cost.get(model)
+
+    assert model_info is not None, f"Missing model pricing entry: {model}"
+    assert model_info["litellm_provider"] == "moonshot"
+    assert model_info["mode"] == "chat"
+    assert model_info["max_input_tokens"] == 262144
+    assert model_info["max_output_tokens"] == 262144
+    assert model_info["input_cost_per_token"] == input_cost
+    assert model_info["cache_read_input_token_cost"] == cache_read_cost
+    assert model_info["output_cost_per_token"] == output_cost
+    assert model_info["supports_function_calling"] is True
+    assert model_info["supports_tool_choice"] is True
+    assert model_info["supports_reasoning"] is True
+
+    prompt_usd, completion_usd = cost_per_token(
+        model=model,
+        prompt_tokens=1000,
+        completion_tokens=500,
+        custom_llm_provider="moonshot",
+        usage_object=Usage(
+            prompt_tokens=1000,
+            completion_tokens=500,
+            prompt_tokens_details=PromptTokensDetailsWrapper(cached_tokens=200),
+        ),
+    )
+
+    assert prompt_usd == pytest.approx((800 * input_cost) + (200 * cache_read_cost))
+    assert completion_usd == pytest.approx(500 * output_cost)
+
+
+def test_zai_glm_5_2_pricing():
+    os.environ["LITELLM_LOCAL_MODEL_COST_MAP"] = "True"
+    litellm.model_cost = litellm.get_model_cost_map(url="")
+
+    model_info = litellm.model_cost.get("zai/glm-5.2")
+
+    assert model_info is not None, "Missing model pricing entry: zai/glm-5.2"
+    assert model_info["litellm_provider"] == "zai"
+    assert model_info["mode"] == "chat"
+    assert model_info["max_input_tokens"] == 200000
+    assert model_info["max_output_tokens"] == 128000
+    assert model_info["input_cost_per_token"] == 1.4e-06
+    assert model_info["cache_read_input_token_cost"] == 2.6e-07
+    assert model_info["output_cost_per_token"] == 4.4e-06
+    assert model_info["supports_function_calling"] is True
+    assert model_info["supports_tool_choice"] is True
+    assert model_info["supports_reasoning"] is True
+    assert model_info["supports_prompt_caching"] is True
+
+    prompt_usd, completion_usd = cost_per_token(
+        model="zai/glm-5.2",
+        prompt_tokens=1000,
+        completion_tokens=500,
+        custom_llm_provider="zai",
+        usage_object=Usage(
+            prompt_tokens=1000,
+            completion_tokens=500,
+            prompt_tokens_details=PromptTokensDetailsWrapper(cached_tokens=200),
+        ),
+    )
+
+    assert prompt_usd == pytest.approx((800 * 1.4e-06) + (200 * 2.6e-07))
+    assert completion_usd == pytest.approx(500 * 4.4e-06)
+
+
 def test_cost_calculator_with_usage(monkeypatch):
     os.environ["LITELLM_LOCAL_MODEL_COST_MAP"] = "True"
     litellm.model_cost = litellm.get_model_cost_map(url="")
