@@ -224,13 +224,14 @@ class BaseAWSLLM:
             aws_external_id,
         ]
 
-        # Iterate over parameters and update if needed
+        # SEC LIT-3831: do not dereference os.environ/<VAR> on values reaching here.
+        # Server-config os.environ/ references are already resolved at config-load
+        # time (proxy _check_for_os_environ_vars / router deployment load), so any
+        # os.environ/ prefix still present is untrusted request input; resolving it
+        # would let a caller read arbitrary server env vars (DB creds, master key).
+        # Only fall back to the fixed AWS_* ambient env var when a param is unset.
         for i, param in enumerate(params_to_check):
-            if param and param.startswith("os.environ/"):
-                _v = get_secret(param)
-                if _v is not None and isinstance(_v, str):
-                    params_to_check[i] = _v
-            elif param is None:  # check if uppercase value in env
+            if param is None:
                 key = self.aws_authentication_params[i]
                 if key.upper() in os.environ:
                     params_to_check[i] = os.getenv(key.upper())
