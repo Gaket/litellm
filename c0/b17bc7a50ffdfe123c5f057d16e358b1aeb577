@@ -1,0 +1,19 @@
+tests/test_litellm/test_cost_calculator.py
+  s_1c1cfb0150ca2e::t_aa2398b9788704 220-297
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.9",
+  "base_commit_sha": "c0b17bc7a50ffdfe123c5f057d16e358b1aeb577",
+  "prompts": {},
+  "sessions": {
+    "s_1c1cfb0150ca2e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ff7c15a-1b99-4f8b-aa7c-4ce5ec8098c9",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Artur Kuzmin <artursregs@gmail.com>"
+    }
+  }
+}
